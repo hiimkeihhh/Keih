@@ -9,7 +9,7 @@ on:
 jobs:
   build-ipa:
     name: Build Unsigned iOS .ipa
-    uns-on: macos-latest
+    runs-on: macos-latest
 
     steps:
       - name: Checkout repository
@@ -49,6 +49,7 @@ jobs:
           mkdir -p Payload
           cp -R build/MineralTownHD.app Payload/MineralTownHD.app
 
+          # Verify bundled web & WASM files exist inside the .app bundle
           test -f Payload/MineralTownHD.app/web/index.html
           test -f Payload/MineralTownHD.app/web/vendor/mgba/mgba.wasm
           test -f Payload/MineralTownHD.app/web/vendor/mgba/mgba.data
