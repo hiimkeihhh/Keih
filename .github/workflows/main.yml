@@ -1,0 +1,64 @@
+name: Build iOS IPA (Mineral Town HD)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main, master ]
+    tags: [ 'v*' ]
+
+jobs:
+  build-ipa:
+    name: Build Unsigned iOS .ipa
+    runs-on: macos-15
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Sync web app & mGBA WASM assets into iOS bundle
+        run: |
+          chmod +x ios/sync-web-assets.sh
+          ./ios/sync-web-assets.sh
+
+      - name: Install XcodeGen
+        run: brew install xcodegen
+
+      - name: Generate Xcode project
+        working-directory: ios
+        run: xcodegen generate
+
+      - name: Build Release ARM64 .app (Unsigned for Sideloadly / AltStore / SideStore / TrollStore)
+        working-directory: ios
+        run: |
+          xcodebuild \
+            -project MineralTownHD.xcodeproj \
+            -scheme MineralTownHD \
+            -configuration Release \
+            -sdk iphoneos \
+            -destination 'generic/platform=iOS' \
+            CONFIGURATION_BUILD_DIR="$PWD/build" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            clean build
+
+      - name: Package MineralTownHD.ipa
+        working-directory: ios
+        run: |
+          rm -rf Payload MineralTownHD.ipa
+          mkdir -p Payload
+          cp -R build/MineralTownHD.app Payload/MineralTownHD.app
+
+          test -f Payload/MineralTownHD.app/web/index.html
+          test -f Payload/MineralTownHD.app/web/vendor/mgba/mgba.wasm
+          test -f Payload/MineralTownHD.app/web/vendor/mgba/mgba.data
+
+          zip -r -9 MineralTownHD.ipa Payload
+          ls -lh MineralTownHD.ipa
+
+      - name: Upload MineralTownHD.ipa Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: MineralTownHD-iOS-IPA
+          path: ios/MineralTownHD.ipa
+          if-no-files-found: error
