@@ -9,7 +9,7 @@ on:
 jobs:
   build-ipa:
     name: Build Unsigned iOS .ipa
-    runs-on: macos-14
+    uns-on: macos-latest
 
     steps:
       - name: Checkout repository
